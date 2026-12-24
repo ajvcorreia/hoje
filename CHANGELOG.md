@@ -4,6 +4,12 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.63] — 2026-12-24
+
+### Security
+
+- Web image: Caddy rebuilt with Go 1.26.12 and chi 5.3.0 (GHSA-rjr7-jggh-pgcp), grpc-gateway 2.29.0 (CVE-2026-37236), klauspost/compress 1.20.2 (CVE-2026-116591), x/net 0.64.0 and x/crypto 0.60.0 (CVE-2026-97044, CVE-2026-97048, CVE-2026-97049, CVE-2026-97053). 1.3.62 failed the image scan on these and published only its API image; this release carries its changes, so skip 1.3.62.
+
 ## [1.3.62] — 2026-12-24
 
 ### Added

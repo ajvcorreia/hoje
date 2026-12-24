@@ -11,7 +11,7 @@ RUN npm run build
 
 # Caddy compiled with the current Go toolchain and patched dependencies: the upstream
 # release binary lags behind Go and x/* security fixes, which fails the image scan.
-FROM golang:1.26-alpine@sha256:9ce231b28998b32e116927c61aa5c406183061d4f3f2d61b292c88e7f6bdf7ca AS caddy
+FROM golang:1.26-alpine@sha256:4d2cf55d41880773be5cf6ad35fbdd53d3555d44e476a7892594482eac973bbe AS caddy
 ARG CADDY_VERSION=v2.11.4
 WORKDIR /src
 RUN printf '%s\n' 'package main' \
@@ -24,9 +24,11 @@ RUN printf '%s\n' 'package main' \
 RUN --mount=type=cache,target=/go/pkg/mod \
     go get github.com/caddyserver/caddy/v2@${CADDY_VERSION} \
         github.com/go-jose/go-jose/v4@v4.1.6 \
-        github.com/klauspost/compress@v1.18.7 \
-        golang.org/x/crypto@v0.58.0 \
-        golang.org/x/net@v0.62.0 \
+        github.com/go-chi/chi/v5@v5.3.0 \
+        github.com/grpc-ecosystem/grpc-gateway/v2@v2.29.0 \
+        github.com/klauspost/compress@v1.20.2 \
+        golang.org/x/crypto@v0.60.0 \
+        golang.org/x/net@v0.64.0 \
         google.golang.org/grpc@v1.83.2 \
  && go mod tidy \
  && CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o /usr/bin/caddy .
