@@ -290,11 +290,11 @@ describe('layoutMonth with rotated blocks', () => {
 });
 
 describe('moveFocusDate', () => {
-  it('moves by day inside a month and clamps at the edges', () => {
+  it('moves by day and carries on into the neighbouring month', () => {
     expect(moveFocusDate('2026-03-10', 'ArrowDown')).toBe('2026-03-11');
     expect(moveFocusDate('2026-03-10', 'ArrowUp')).toBe('2026-03-09');
-    expect(moveFocusDate('2026-03-01', 'ArrowUp')).toBe('2026-03-01');
-    expect(moveFocusDate('2026-03-31', 'ArrowDown')).toBe('2026-03-31');
+    expect(moveFocusDate('2026-03-01', 'ArrowUp')).toBe('2026-02-28');
+    expect(moveFocusDate('2026-03-31', 'ArrowDown')).toBe('2026-04-01');
   });
 
   it('moves to the same weekday row in the neighbouring month', () => {
@@ -303,7 +303,23 @@ describe('moveFocusDate', () => {
     // Mon 5 Jan 2026 is row 7; in Feb that is day 2 (Mon 2 Feb).
     expect(moveFocusDate('2026-01-05', 'ArrowRight')).toBe('2026-02-02');
     expect(moveFocusDate('2026-02-02', 'ArrowLeft')).toBe('2026-01-05');
-    expect(moveFocusDate('2026-01-05', 'ArrowLeft')).toBe('2026-01-05');
+  });
+
+  it('carries on into the neighbouring year', () => {
+    expect(moveFocusDate('2026-12-31', 'ArrowDown')).toBe('2027-01-01');
+    expect(moveFocusDate('2027-01-01', 'ArrowUp')).toBe('2026-12-31');
+    // Mon 5 Jan 2026 is row 7; December 2025 starts on a Monday, so row 7 is Mon 8 Dec.
+    expect(moveFocusDate('2026-01-05', 'ArrowLeft')).toBe('2025-12-08');
+    // Mon 7 Dec 2026 is row 7 (December starts on Tue, row 1); January 2027 starts on Fri
+    // (row 4), so row 7 is Mon 4 Jan.
+    expect(moveFocusDate('2026-12-07', 'ArrowRight')).toBe('2027-01-04');
+  });
+
+  it('stays put at the ends of the calendar', () => {
+    expect(moveFocusDate('1900-01-01', 'ArrowUp')).toBe('1900-01-01');
+    expect(moveFocusDate('1900-01-10', 'ArrowLeft')).toBe('1900-01-10');
+    expect(moveFocusDate('2200-12-31', 'ArrowDown')).toBe('2200-12-31');
+    expect(moveFocusDate('2200-12-10', 'ArrowRight')).toBe('2200-12-10');
   });
 });
 

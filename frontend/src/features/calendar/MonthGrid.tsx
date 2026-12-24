@@ -95,6 +95,8 @@ interface MonthGridProps {
   holidays?: ReadonlyMap<string, HolidayDay[]>;
   /** Open to-dos per day: those days get the to-do marker. */
   todos?: TodoDays;
+  /** The arrow keys moved past January or December, to `date` in a neighbouring year. */
+  onLeaveYear?(date: string): void;
 }
 
 /** One month laid out for the current fonts and row height, with the geometry it needs. */
@@ -416,6 +418,7 @@ export function MonthGrid({
   scrollRequest,
   holidays = NO_HOLIDAYS,
   todos = NO_TODO_DAYS,
+  onLeaveYear,
 }: MonthGridProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
@@ -617,16 +620,48 @@ export function MonthGrid({
     [onOpenDay],
   );
 
-  const onKeyDown = useCallback((event: KeyboardEvent) => {
-    if (SCROLL_KEYS.has(event.key)) userScrolled.current = true;
-    if (!ARROWS.has(event.key)) return;
-    const cell = (event.target as HTMLElement).closest<HTMLElement>('[data-date]');
-    if (!cell?.dataset.date) return;
-    event.preventDefault();
-    const next = moveFocusDate(cell.dataset.date, event.key as ArrowKey, WEEK_START);
-    pendingFocus.current = next;
-    setFocusDate(next);
-    if (next === cell.dataset.date) pendingFocus.current = null;
+  const onKeyDown = useCallback(
+    (event: KeyboardEvent) => {
+      if (SCROLL_KEYS.has(event.key)) userScrolled.current = true;
+      if (!ARROWS.has(event.key)) return;
+      const cell = (event.target as HTMLElement).closest<HTMLElement>('[data-date]');
+      if (!cell?.dataset.date) return;
+      event.preventDefault();
+      const next = moveFocusDate(cell.dataset.date, event.key as ArrowKey, WEEK_START);
+      if (next === cell.dataset.date) return;
+      // Another year: the grid is redrawn for it, then the day takes the focus.
+      if (next.slice(0, 4) !== cell.dataset.date.slice(0, 4)) {
+        if (!onLeaveYear) return;
+        onLeaveYear(next);
+      }
+      pendingFocus.current = next;
+      setFocusDate(next);
+    },
+    [onLeaveYear],
+  );
+
+  // Arrow keys pressed anywhere else on the page land on the highlighted day (today at first), so
+  // the days can be walked without clicking one. Left alone: typing, open windows and popovers,
+  // and key combinations.
+  useEffect(() => {
+    const onDocumentKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (!ARROWS.has(event.key) || event.defaultPrevented) return;
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      const target = event.target as HTMLElement | null;
+      const grid = gridRef.current;
+      if (!grid || !target || grid.contains(target)) return;
+      if (
+        target.closest('input, textarea, select, [contenteditable], [role="dialog"], [role="menu"]')
+      )
+        return;
+      if (document.querySelector('[role="dialog"]')) return;
+      const cell = grid.querySelector<HTMLElement>('[data-date][tabindex="0"]');
+      if (!cell) return;
+      event.preventDefault();
+      cell.focus();
+    };
+    document.addEventListener('keydown', onDocumentKeyDown);
+    return () => document.removeEventListener('keydown', onDocumentKeyDown);
   }, []);
 
   const onFocus = useCallback(

@@ -5,7 +5,7 @@ import { Popover } from '../../components/ui/Popover';
 import { formatShortDate, todayIso } from '../../lib/dates';
 import { describeError } from '../../lib/errors';
 import { useIsDesktop } from '../../lib/useIsDesktop';
-import { EventEditor } from '../events/EventEditor';
+import { EventEditor } from '../events/LazyEventEditor';
 import { daysLabel, formatDays, pillText, useHasVacationCategory, useLeaveBalance } from './api';
 
 const currentYear = () => Number(todayIso().slice(0, 4));

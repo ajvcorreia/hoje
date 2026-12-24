@@ -65,11 +65,31 @@ export function useOccurrences(
   });
 }
 
-/** One event by id (for the editor). Disabled while `id` is undefined. */
+/** Ids of events shown before the server has answered the request that creates them. */
+const TEMP_ID_PREFIX = '00000000-0000-0000-0000-';
+
+/** The copy of an event the calendar already holds, with the time it was fetched. */
+function cachedEvent(qc: QueryClient, id: string | undefined) {
+  if (id === undefined || id.startsWith(TEMP_ID_PREFIX)) return undefined;
+  for (const [key, list] of qc.getQueriesData<Occurrence[]>({ queryKey: OCCURRENCES_KEY })) {
+    const hit = list?.find((o) => o.event_id === id);
+    if (hit) return { event: hit.event, updatedAt: qc.getQueryState(key)?.dataUpdatedAt };
+  }
+  return undefined;
+}
+
+/**
+ * One event by id (for the editor). Disabled while `id` is undefined. It starts from the copy in
+ * a loaded occurrences list, when there is one, so the editor opens without a loading step; that
+ * copy counts as old as the list it came from, so a stale one is refreshed in the background.
+ */
 export function useEvent(id: string | undefined) {
+  const qc = useQueryClient();
   return useQuery({
     queryKey: eventKey(id ?? ''),
     enabled: id !== undefined,
+    initialData: () => cachedEvent(qc, id)?.event,
+    initialDataUpdatedAt: () => cachedEvent(qc, id)?.updatedAt,
     queryFn: async () =>
       unwrap(
         await api.GET('/api/v1/events/{event_id}', {
@@ -151,7 +171,7 @@ export function useCreateEvent() {
       const now = new Date().toISOString();
       tempCounter += 1;
       const temp: HojeEvent = {
-        id: `00000000-0000-0000-0000-${String(tempCounter).padStart(12, '0')}`,
+        id: `${TEMP_ID_PREFIX}${String(tempCounter).padStart(12, '0')}`,
         category_id: body.category_id ?? defaultCategoryId ?? '',
         title: body.title,
         notes: body.notes ?? null,
@@ -195,6 +215,9 @@ export function useCreateEvent() {
   });
 }
 
+/** Fields that change which days an event is on. */
+const MOVING_FIELDS = ['start_date', 'end_date', 'repeat', 'repeat_until'] as const;
+
 export interface UpdateEventVariables {
   id: string;
   /** The `version` the edit was based on; the server answers 409 if it moved on. */
@@ -205,7 +228,8 @@ export interface UpdateEventVariables {
 /**
  * `PATCH /events/{id}` with the optimistic-concurrency `version`. On a version mismatch the
  * mutation fails with an `ApiError` (status 409); use {@link conflictCurrent} to read the
- * server's current event from it.
+ * server's current event from it. The change shows in every cached occurrences list at once (a
+ * repeating event keeps its days until the refetch); a failure puts the lists back.
  */
 export function useUpdateEvent() {
   const qc = useQueryClient();
@@ -218,6 +242,35 @@ export function useUpdateEvent() {
           body: { ...patch, version },
         }),
       ),
+    onMutate: async ({ id, patch }) => {
+      await qc.cancelQueries({ queryKey: OCCURRENCES_KEY });
+      const sent = Object.fromEntries(
+        Object.entries(patch).filter(([, value]) => value !== undefined),
+      ) as Partial<HojeEvent>;
+      const moved = MOVING_FIELDS.some((field) => field in sent);
+      return {
+        snapshot: patchOccurrenceCaches(qc, (list, from, to) => {
+          const base = list.find((o) => o.event_id === id)?.event;
+          if (!base) return list;
+          const event: HojeEvent = { ...base, ...sent };
+          if (!moved || event.repeat !== 'none') {
+            return list.map((o) => (o.event_id === id ? { ...o, event } : o));
+          }
+          const rest = list.filter((o) => o.event_id !== id);
+          if (event.start_date > to || event.end_date < from) return rest;
+          return [
+            ...rest,
+            {
+              event_id: id,
+              occurrence_start: event.start_date,
+              occurrence_end: event.end_date,
+              event,
+            },
+          ];
+        }),
+      };
+    },
+    onError: (_error, _vars, context) => rollback(qc, context?.snapshot),
     onSuccess: ({ event }) => {
       qc.setQueryData(eventKey(event.id), event);
       rememberCategory(qc, event.category_id);
@@ -283,7 +336,8 @@ export function useDeleteEvent() {
             } catch {
               toast.show({ message: 'Could not restore the event' });
             } finally {
-              void qc.invalidateQueries({ queryKey: OCCURRENCES_KEY });
+              // The vacation balance too: the restored event may count as leave.
+              void refreshEvents(qc);
             }
           })();
         },

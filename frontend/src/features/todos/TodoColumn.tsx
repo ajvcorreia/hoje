@@ -17,33 +17,39 @@ interface TodoColumnProps {
 /** Whether the column's Done section is expanded, remembered per device. */
 const doneOpen = createBooleanPreference('hoje.todoColumn.doneOpen', false);
 
-/** The open to-dos split by due date: none, today (or overdue) and later. */
+/** The open to-dos split by due date: none, overdue, today and later. */
 function splitTodos(todos: readonly Todo[], today: string) {
   const none: Todo[] = [];
+  const overdue: Todo[] = [];
   const now: Todo[] = [];
   const later: Todo[] = [];
   for (const todo of todos) {
     if (!todo.due_date) none.push(todo);
-    else if (todo.due_date <= today) now.push(todo);
+    else if (todo.due_date < today) overdue.push(todo);
+    else if (todo.due_date === today) now.push(todo);
     else later.push(todo);
   }
   const byDue = (a: Todo, b: Todo) => (a.due_date ?? '').localeCompare(b.due_date ?? '');
-  return { none, now: now.sort(byDue), later: later.sort(byDue) };
+  return { none, overdue: overdue.sort(byDue), now, later: later.sort(byDue) };
 }
 
 /**
- * Every open to-do beside the calendar, in three sections (no due date, due today or overdue,
- * due later), with a field to add one and a collapsible Done section below them.
+ * Every open to-do beside the calendar, in four sections (overdue, due today, no due date, due
+ * later), with a field to add one and a collapsible Done section below them.
  */
 export function TodoColumn({ today }: TodoColumnProps) {
   const { data: todos } = useOpenTodos();
   const [editing, setEditing] = useState<string | null>(null);
-  const { none, now, later } = splitTodos(todos ?? [], today);
+  const { none, overdue, now, later } = splitTodos(todos ?? [], today);
 
-  const section = (title: string, list: Todo[]) =>
+  const section = (title: string, list: Todo[], late = false) =>
     list.length > 0 ? (
       <section aria-label={title} className="space-y-0.5">
-        <h3 className="flex items-baseline justify-between px-2 text-xs font-semibold uppercase tracking-wide text-text-muted">
+        <h3
+          className={`flex items-baseline justify-between px-2 text-xs font-semibold uppercase tracking-wide ${
+            late ? 'text-danger' : 'text-text-muted'
+          }`}
+        >
           {title}
           <span className="tabular-nums">{list.length}</span>
         </h3>
@@ -72,8 +78,9 @@ export function TodoColumn({ today }: TodoColumnProps) {
       {todos && todos.length === 0 ? (
         <p className="px-2 text-sm text-text-muted">Nothing to do.</p>
       ) : null}
-      {section('No due date', none)}
+      {section('Overdue', overdue, true)}
       {section('Due today', now)}
+      {section('No due date', none)}
       {section('Due later', later)}
       <DoneSection />
     </aside>

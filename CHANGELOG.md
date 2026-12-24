@@ -4,6 +4,25 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.62] — 2026-12-24
+
+### Added
+
+- Undo for a deleted to-do: it disappears at once and a "To-do deleted" message offers Undo for 8 seconds. Undo adds it again with the same title, day and due date; one that was already done comes back ticked, listed under today.
+- Overdue section in the to-do column, in red, above Due today. "Due today" now holds only what is due today. The order is Overdue, Due today, No due date, Due later.
+- Arrow keys walk through the days in the Months view without stopping at the month: Up and Down carry into the next month and year, Left and Right into the neighbouring year. An arrow key pressed anywhere on the calendar page lands on the highlighted day. In a day's window, Alt+Left and Alt+Right (or the new arrow buttons beside the date) show the previous or next day.
+
+### Changed
+
+- Smaller first download (about 158 kB compressed, down from 177 kB): Settings, the sign-in pages and the event editor are fetched when needed, the editor in the background right after the calendar opens. A tab left open across an upgrade reloads itself once if a page file is gone.
+- The event editor opens straight away from the copy the calendar already holds.
+- Event edits, new to-dos and deleted to-dos show before the server answers, and are put back if it refuses.
+- The previous and next year are loaded ahead, so changing year is immediate.
+
+### Fixed
+
+- Undoing an event delete now refreshes the vacation balance as well as the calendar.
+
 ## [1.3.61] — 2026-11-26
 
 ### Fixed

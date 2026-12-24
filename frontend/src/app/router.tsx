@@ -1,18 +1,44 @@
 import { createBrowserRouter, type RouteObject } from 'react-router';
-import { ForgotPage } from '../features/auth/ForgotPage';
-import { LoginPage } from '../features/auth/LoginPage';
-import { ResetPage } from '../features/auth/ResetPage';
-import { SetupPage } from '../features/auth/SetupPage';
+import { Suspense, type ReactNode } from 'react';
 import { CalendarPage } from '../features/calendar/CalendarPage';
-import { SettingsPage } from '../features/settings/SettingsPage';
+import { lazyWithReload } from '../lib/lazyWithReload';
 import { AppShell } from './AppShell';
 import { RequireAuth } from './RequireAuth';
 
+// Only the calendar is in the first download; these pages are fetched when first opened.
+const LoginPage = lazyWithReload(
+  async () => (await import('../features/auth/LoginPage')).LoginPage,
+);
+const SetupPage = lazyWithReload(
+  async () => (await import('../features/auth/SetupPage')).SetupPage,
+);
+const ForgotPage = lazyWithReload(
+  async () => (await import('../features/auth/ForgotPage')).ForgotPage,
+);
+const ResetPage = lazyWithReload(
+  async () => (await import('../features/auth/ResetPage')).ResetPage,
+);
+const SettingsPage = lazyWithReload(
+  async () => (await import('../features/settings/SettingsPage')).SettingsPage,
+);
+
+const page = (element: ReactNode) => (
+  <Suspense
+    fallback={
+      <p role="status" className="p-4 text-sm text-text-muted">
+        Loading...
+      </p>
+    }
+  >
+    {element}
+  </Suspense>
+);
+
 export const routes: RouteObject[] = [
-  { path: '/login', element: <LoginPage /> },
-  { path: '/setup', element: <SetupPage /> },
-  { path: '/forgot', element: <ForgotPage /> },
-  { path: '/reset', element: <ResetPage /> },
+  { path: '/login', element: page(<LoginPage />) },
+  { path: '/setup', element: page(<SetupPage />) },
+  { path: '/forgot', element: page(<ForgotPage />) },
+  { path: '/reset', element: page(<ResetPage />) },
   {
     element: <RequireAuth />,
     children: [
@@ -21,7 +47,7 @@ export const routes: RouteObject[] = [
         element: <AppShell />,
         children: [
           { index: true, element: <CalendarPage /> },
-          { path: 'settings', element: <SettingsPage /> },
+          { path: 'settings', element: page(<SettingsPage />) },
         ],
       },
     ],

@@ -123,6 +123,54 @@ describe('TodoSection', () => {
     await waitFor(() => expect(api.callsTo('DELETE', path)).toHaveLength(1));
   });
 
+  it('removes a deleted to-do at once and brings it back with Undo', async () => {
+    const item = todo({ title: 'Remove me', day: '2026-10-01', due_date: '2099-01-02' });
+    const path = `/api/v1/todos/${String(item.id)}`;
+    let listed = [item];
+    const api = mockApi({
+      'GET /api/v1/todos': () => ({ todos: listed }),
+      [`DELETE ${path}`]: () => {
+        listed = [];
+        return null;
+      },
+      'POST /api/v1/todos': () => {
+        const again = { ...item, id: crypto.randomUUID() };
+        listed = [again];
+        return again;
+      },
+    });
+    renderSection(todayIso());
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete to-do Remove me' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('checkbox', { name: /Remove me/ })).not.toBeInTheDocument(),
+    );
+    expect(await screen.findByText('To-do deleted: Remove me')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(api.callsTo('POST', '/api/v1/todos')).toHaveLength(1));
+    expect(api.callsTo('POST', '/api/v1/todos')[0]?.body).toEqual({
+      title: 'Remove me',
+      day: '2026-10-01',
+      due_date: '2099-01-02',
+    });
+    expect(await screen.findByRole('checkbox', { name: /Remove me/ })).toBeInTheDocument();
+  });
+
+  it('shows a new to-do before the server answers', async () => {
+    let release: (() => void) | undefined;
+    mockApi({
+      'GET /api/v1/todos': { todos: [] },
+      'POST /api/v1/todos': () =>
+        new Promise((resolve) => {
+          release = () => resolve(todo({ title: 'Quick one' }));
+        }),
+    });
+    renderSection(todayIso());
+    await userEvent.type(await screen.findByLabelText('Add a to-do'), 'Quick one{Enter}');
+    expect(await screen.findByRole('checkbox', { name: /Quick one/ })).toBeInTheDocument();
+    release?.();
+  });
+
   it('edits the title and due date, sending only what changed', async () => {
     let item = todo({ title: 'Pay rent', due_date: '2099-01-02' });
     const path = `/api/v1/todos/${String(item.id)}`;
@@ -217,17 +265,19 @@ describe('to-do column', () => {
     expect(screen.queryByRole('complementary', { name: 'To-do list' })).not.toBeInTheDocument();
   });
 
-  it('lists the open to-dos in their three sections', async () => {
+  it('lists the open to-dos in their four sections', async () => {
     mockApi(routes('right'));
     renderApp('/');
     const column = await screen.findByRole('complementary', { name: 'To-do list' });
     const section = (name: string) => within(column).getByRole('region', { name });
     await waitFor(() => expect(section('No due date')).toHaveTextContent('Someday'));
     expect(section('Due today')).toHaveTextContent('Now thing');
-    expect(section('Due today')).toHaveTextContent(/Late thing.*Overdue/);
-    // Overdue first, then today.
-    expect(section('Due today').textContent?.indexOf('Late thing')).toBeLessThan(
-      section('Due today').textContent?.indexOf('Now thing') ?? 0,
+    expect(section('Due today')).not.toHaveTextContent('Late thing');
+    expect(section('Overdue')).toHaveTextContent('Late thing');
+    expect(section('Overdue')).not.toHaveTextContent('Now thing');
+    // Overdue comes first, then today.
+    expect(column.textContent?.indexOf('Late thing')).toBeLessThan(
+      column.textContent?.indexOf('Now thing') ?? 0,
     );
     expect(section('Due later')).toHaveTextContent('Later thing');
     expect(section('No due date')).not.toHaveTextContent('Later thing');

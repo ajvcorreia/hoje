@@ -220,29 +220,43 @@ export function rowsUsed(year: number, month: number, weekStart = 1): number {
 
 export type ArrowKey = 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight';
 
+/** The calendar's first and last year (the API accepts dates from 1900 to 2200). */
+export const MIN_YEAR = 1900;
+export const MAX_YEAR = 2200;
+
 /**
- * Keyboard navigation between day cells. Up/Down move one day inside the month;
- * Left/Right move to the same weekday row in the neighbouring month column (clamped to
- * that month's first/last day). Stays put at the edges of the year.
+ * Keyboard navigation between day cells. Up/Down move one day, carrying on into the
+ * neighbouring month; Left/Right move to the same weekday row in the neighbouring month column
+ * (clamped to that month's first/last day). Past January or December they carry on into the
+ * neighbouring year, and stay put only at the ends of the calendar.
  */
 export function moveFocusDate(iso: string, key: ArrowKey, weekStart = 1): string {
   const [year, month, day] = splitIso(iso);
   const pad = (n: number) => String(n).padStart(2, '0');
-  const make = (m: number, d: number) => `${String(year).padStart(4, '0')}-${pad(m + 1)}-${pad(d)}`;
-  const dim = daysInMonth(year, month);
-  switch (key) {
-    case 'ArrowUp':
-      return make(month, Math.max(1, day - 1));
-    case 'ArrowDown':
-      return make(month, Math.min(dim, day + 1));
-    default: {
-      const target = month + (key === 'ArrowLeft' ? -1 : 1);
-      if (target < 0 || target > 11) return iso;
-      const row = rowOfDay(firstDayRow(year, month, weekStart), day);
-      const targetDay = row - firstDayRow(year, target, weekStart) + 1;
-      return make(target, Math.min(daysInMonth(year, target), Math.max(1, targetDay)));
-    }
+  const make = (y: number, m: number, d: number) =>
+    `${String(y).padStart(4, '0')}-${pad(m + 1)}-${pad(d)}`;
+  const step = key === 'ArrowUp' || key === 'ArrowLeft' ? -1 : 1;
+  // The neighbouring month, possibly in another year.
+  const index = year * 12 + month + step;
+  const targetYear = Math.floor(index / 12);
+  const target = index - targetYear * 12;
+  const inRange = targetYear >= MIN_YEAR && targetYear <= MAX_YEAR;
+  if (key === 'ArrowUp') {
+    if (day > 1) return make(year, month, day - 1);
+    return inRange ? make(targetYear, target, daysInMonth(targetYear, target)) : iso;
   }
+  if (key === 'ArrowDown') {
+    if (day < daysInMonth(year, month)) return make(year, month, day + 1);
+    return inRange ? make(targetYear, target, 1) : iso;
+  }
+  if (!inRange) return iso;
+  const row = rowOfDay(firstDayRow(year, month, weekStart), day);
+  const targetDay = row - firstDayRow(targetYear, target, weekStart) + 1;
+  return make(
+    targetYear,
+    target,
+    Math.min(daysInMonth(targetYear, target), Math.max(1, targetDay)),
+  );
 }
 
 /** Marks an event that has a reminder (a notification is configured). */

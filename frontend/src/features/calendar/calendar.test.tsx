@@ -240,6 +240,53 @@ describe('month grid', () => {
     expect(cell('2026-02-03')).toHaveFocus();
   });
 
+  it('carries on into the next month and the next year with the arrow keys', async () => {
+    mockApi(baseRoutes());
+    renderApp();
+    await gridReady();
+    cell('2026-01-31').focus();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(cell('2026-02-01')).toHaveFocus();
+    await userEvent.keyboard('{ArrowUp}');
+    expect(cell('2026-01-31')).toHaveFocus();
+
+    cell('2026-12-31').focus();
+    await userEvent.keyboard('{ArrowDown}');
+    await waitFor(() => expect(cell('2027-01-01')).toHaveFocus());
+    expect(screen.getByRole('group', { name: 'Calendar 2027' })).toBeInTheDocument();
+    await userEvent.keyboard('{ArrowUp}');
+    await waitFor(() => expect(cell('2026-12-31')).toHaveFocus());
+  });
+
+  it('lands on the highlighted day when an arrow key is pressed elsewhere on the page', async () => {
+    mockApi(baseRoutes());
+    renderApp();
+    await gridReady();
+    screen.getByRole('button', { name: 'Today' }).focus();
+    await userEvent.keyboard('{ArrowDown}');
+    const landed = document.activeElement as HTMLElement;
+    expect(landed).toHaveAttribute('data-date');
+    expect(landed).toHaveAttribute('tabindex', '0');
+    // Typing in a field keeps the arrow keys.
+    const search = screen.getByLabelText('Search events');
+    search.focus();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(search).toHaveFocus();
+  });
+
+  it('walks to the neighbouring days from the day popover', async () => {
+    mockApi(baseRoutes());
+    renderApp();
+    await gridReady();
+    await userEvent.click(cell('2026-01-05'));
+    await waitFor(() => expect(document.getElementById('quick-add-2026-01-05')).toHaveFocus());
+    await userEvent.keyboard('{Alt>}{ArrowRight}{/Alt}');
+    await waitFor(() => expect(document.getElementById('quick-add-2026-01-06')).toHaveFocus());
+    expect(document.getElementById('quick-add-2026-01-05')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Previous day' }));
+    await waitFor(() => expect(document.getElementById('quick-add-2026-01-05')).toHaveFocus());
+  });
+
   it('lays two events side by side in one row and adds +1 for a third', async () => {
     mockApi(
       baseRoutes([

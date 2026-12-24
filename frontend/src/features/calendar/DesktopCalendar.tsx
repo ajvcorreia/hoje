@@ -1,7 +1,9 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Event as HojeEvent } from '../../api/types';
 import { useAuthState } from '../../app/useAuthState';
 import { btnSecondary } from '../../components/ui/classes';
+import { addDaysIso } from '../../lib/dates';
 import { describeError } from '../../lib/errors';
 import { usePillsPosition } from '../../lib/pillsPosition';
 import { usePillsWidth } from '../../lib/pillsWidth';
@@ -9,8 +11,9 @@ import { useTodoColumn } from '../../lib/todoColumn';
 import { useToday } from '../../lib/useToday';
 import { useCalendarCategories } from '../categories/api';
 import { CategoryChips } from '../categories/CategoryChips';
-import { useOccurrences } from '../events/api';
-import { EventEditor } from '../events/EventEditor';
+import { occurrencesQuery, useOccurrences } from '../events/api';
+import { preloadEventEditor } from '../events/eventEditorLoader';
+import { EventEditor } from '../events/LazyEventEditor';
 import { filterVisible, groupByDay } from '../events/occurrences';
 import { useHolidayOverlay } from '../holidays/api';
 import { useTodoDays } from '../todos/api';
@@ -18,6 +21,7 @@ import { ImportIcsButton } from '../settings/IcsImportDialog';
 import { TodoColumn } from '../todos/TodoColumn';
 import { AgendaView } from './AgendaView';
 import { DayPopover } from './DayPopover';
+import { MAX_YEAR, MIN_YEAR } from './layout';
 import { MonthGrid, type ScrollRequest } from './MonthGrid';
 import { SearchBox } from './SearchBox';
 import { YearView } from './YearView';
@@ -71,6 +75,58 @@ export function DesktopCalendar() {
   }, []);
   const closePopover = useCallback(() => setPopover(null), []);
 
+  // The years either side are fetched ahead, so stepping to one shows its events at once.
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    for (const y of [year - 1, year + 1]) {
+      if (y < MIN_YEAR || y > MAX_YEAR) continue;
+      void queryClient.prefetchQuery(occurrencesQuery(`${y}-01-01`, `${y}-12-31`));
+    }
+  }, [queryClient, year]);
+  useEffect(() => preloadEventEditor(), []);
+
+  // The arrow keys walked past January or December: show that year, on the month they landed in.
+  const leaveYear = useCallback((date: string) => {
+    setYear(Number(date.slice(0, 4)));
+    setScrollRequest((r) => ({
+      month: Number(date.slice(5, 7)) - 1,
+      nonce: (r?.nonce ?? 0) + 1,
+      instant: true,
+    }));
+  }, []);
+
+  // The day popover moving to the day before or after (Alt+Left / Alt+Right).
+  const sectionRef = useRef<HTMLElement>(null);
+  const pendingPopover = useRef<string | null>(null);
+  const showDay = useCallback((date: string) => {
+    const cell = sectionRef.current?.querySelector<HTMLElement>(`[data-date="${date}"]`);
+    if (!cell) return;
+    if (typeof cell.scrollIntoView === 'function') {
+      cell.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+    setPopover({ date, anchor: cell });
+  }, []);
+  const stepPopover = (step: -1 | 1) => {
+    if (!popover) return;
+    const date = addDaysIso(popover.date, step);
+    const targetYear = Number(date.slice(0, 4));
+    if (targetYear < MIN_YEAR || targetYear > MAX_YEAR) return;
+    if (targetYear === year) {
+      showDay(date);
+      return;
+    }
+    // Another year: its grid is drawn first, then the popover opens on the day (effect below).
+    pendingPopover.current = date;
+    setPopover(null);
+    leaveYear(date);
+  };
+  useEffect(() => {
+    const date = pendingPopover.current;
+    if (!date || !date.startsWith(`${String(year).padStart(4, '0')}-`)) return;
+    pendingPopover.current = null;
+    showDay(date);
+  }, [year, showDay]);
+
   const goToday = () => {
     setYear(Number(today.slice(0, 4)));
     setScrollRequest((r) => ({ month: Number(today.slice(5, 7)) - 1, nonce: (r?.nonce ?? 0) + 1 }));
@@ -108,7 +164,11 @@ export function DesktopCalendar() {
   );
 
   return (
-    <section aria-labelledby="calendar-heading" className="flex min-h-0 flex-1 flex-col gap-2">
+    <section
+      ref={sectionRef}
+      aria-labelledby="calendar-heading"
+      className="flex min-h-0 flex-1 flex-col gap-2"
+    >
       <h1 id="calendar-heading" className="sr-only">
         Calendar
       </h1>
@@ -187,6 +247,7 @@ export function DesktopCalendar() {
                 scrollRequest={scrollRequest}
                 holidays={holidays}
                 todos={todos}
+                onLeaveYear={leaveYear}
               />
             ) : view === 'year' ? (
               <YearView
@@ -221,6 +282,7 @@ export function DesktopCalendar() {
           occurrences={byDay.get(popover.date) ?? []}
           holidays={holidays.get(popover.date)}
           onClose={closePopover}
+          onStep={stepPopover}
           onSelectEvent={(eventId) => {
             setPopover(null);
             setEditor({ mode: 'edit', eventId });

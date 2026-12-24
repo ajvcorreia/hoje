@@ -126,7 +126,7 @@ export function TodoRow({ todo, idPrefix, showOrigin, editing, onEdit, onClose }
         aria-label={`Delete to-do ${todo.title}`}
         title="Delete"
         onClick={() =>
-          remove.mutate(todo.id, {
+          remove.mutate(todo, {
             onError: () => toast.show({ message: 'Could not delete the to-do' }),
           })
         }

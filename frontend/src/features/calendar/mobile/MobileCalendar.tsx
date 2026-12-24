@@ -9,7 +9,7 @@ import { describeError } from '../../../lib/errors';
 import { useCalendarCategories } from '../../categories/api';
 import { CategoryChips } from '../../categories/CategoryChips';
 import { occurrencesQuery, useOccurrences } from '../../events/api';
-import { EventEditor } from '../../events/EventEditor';
+import { EventEditor } from '../../events/LazyEventEditor';
 import { filterVisible, groupByDay } from '../../events/occurrences';
 import { useHolidayOverlay } from '../../holidays/api';
 import { ImportIcsButton } from '../../settings/IcsImportDialog';
