@@ -4,6 +4,12 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.64] — 2026-12-25
+
+### Security
+
+- react-router 7.18.8 (GHSA-qhgm-jj2j-75wj) and the other pending front-end package updates from `npm audit fix`, including zod and the Vite build tooling. The dependency audit is clean again.
+
 ## [1.3.63] — 2026-12-24
 
 ### Security
