@@ -331,6 +331,7 @@ describe('edit conflict notice', () => {
     repeat_until: null,
     counts_as_leave: false,
     label_vertical: false,
+    label_every_day: false,
     reminders: [],
     version: 1,
     created_at: '2026-10-01T00:00:00Z',

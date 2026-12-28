@@ -24,9 +24,16 @@ import {
   toUpdatePatch,
   validateForm,
   type EventFormState,
+  type NameDisplay,
   type ReminderChoice,
   type ReminderUnit,
 } from './eventForm';
+
+const NAME_DISPLAYS: { value: NameDisplay; label: string }[] = [
+  { value: 'first', label: 'First day' },
+  { value: 'every', label: 'Every day' },
+  { value: 'vertical', label: 'Vertically' },
+];
 
 export interface EventEditorProps {
   mode: 'create' | 'edit';
@@ -322,15 +329,27 @@ function EditorForm(props: FormProps) {
               All day
             </label>
             {form.endDate > form.startDate ? (
-              <label className="flex min-h-9 items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={form.labelVertical}
-                  onChange={(e) => set('labelVertical', e.target.checked)}
-                  className="size-4"
-                />
-                Show name vertically
-              </label>
+              <fieldset className="space-y-1">
+                <legend className="text-sm font-medium">Show name</legend>
+                <div className="grid grid-cols-3 divide-x divide-border-strong overflow-hidden rounded-md border border-border-strong">
+                  {NAME_DISPLAYS.map(({ value, label }) => (
+                    <label
+                      key={value}
+                      className="flex min-h-11 cursor-pointer items-center justify-center px-1 text-center text-sm has-checked:bg-accent has-checked:font-semibold has-checked:text-accent-contrast has-focus-visible:outline-2 has-focus-visible:-outline-offset-4 has-focus-visible:outline-current sm:min-h-9"
+                    >
+                      <input
+                        type="radio"
+                        name="event-name-display"
+                        value={value}
+                        checked={form.nameDisplay === value}
+                        onChange={() => set('nameDisplay', value)}
+                        className="sr-only"
+                      />
+                      {label}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
             ) : null}
             {form.allDay ? null : (
               <div className="grid grid-cols-2 gap-3">

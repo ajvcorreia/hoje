@@ -188,7 +188,11 @@ async def build_rich_account(actor):
     work = await actor.make_category("Work", colour="teal", is_leave=True)
     other = await actor.make_category("Home", colour="fuchsia", icon="house", hidden=True)
     await actor.make_event(
-        title="Holiday", category_id=work["id"], start_date="2026-08-03", end_date="2026-08-07"
+        title="Holiday",
+        category_id=work["id"],
+        start_date="2026-08-03",
+        end_date="2026-08-07",
+        label_every_day=True,
     )
     await actor.make_event(
         title="Birthday",
@@ -247,6 +251,12 @@ async def test_round_trip_export_replace_import_export_is_identical(
 ):
     await build_rich_account(alice)
     first = await export(alice)
+    labels = {e["title"]: (e["label_vertical"], e["label_every_day"]) for e in first["events"]}
+    assert labels == {
+        "Holiday": (False, True),
+        "Birthday": (True, False),
+        "Meeting": (False, False),
+    }
     pt = next(c for c in first["holiday_calendars"] if c["code"] == "PT")
     assert pt["enabled"] is True and pt["colour"] == "violet"
     assert [h["name"] for h in pt["custom_holidays"]] == ["Company day"]
@@ -548,6 +558,13 @@ async def test_an_invalid_item_rejects_everything_with_a_precise_422(alice, db_s
     assert problem["errors"][0]["loc"] == ["events", 57, "end_date"]
     assert await counts(db_session, alice.user) == before
     assert [c["name"] for c in (await alice.get("/categories")).json()] == ["Work"]
+
+
+async def test_an_event_with_both_label_flags_is_a_422(alice):
+    document = small_doc()
+    document["events"][0].update(label_vertical=True, label_every_day=True)
+    resp = await do_import(alice, document)
+    assert resp.status_code == 422 and "events[0].label_every_day" in resp.json()["detail"]
 
 
 async def test_unknown_category_reference_is_a_422(alice):

@@ -26,6 +26,8 @@ export interface LayoutInput {
   colour?: string;
   /** Draw the title rotated along a multi-day block. */
   labelVertical?: boolean;
+  /** Repeat the title on every day of a horizontal multi-day block. */
+  labelEveryDay?: boolean;
   /**
    * The user's own position among the events of a day (`events.day_order`): 0 = never ordered,
    * 1..n = ordered. Sorts before every other rule, so unordered events keep today's order.
@@ -42,7 +44,10 @@ export interface Placed {
   rotated: boolean;
   /** Days the block covers inside this month column. */
   blockLen: number;
-  /** First day of the block inside this month column: draw the title here. */
+  /**
+   * Draw the title here: the first day of the block inside this month column, or every day of a
+   * horizontal block flagged `labelEveryDay`.
+   */
   showTitle: boolean;
   /** The block also covers the previous day in this column (no border between). */
   joinPrev: boolean;
@@ -199,7 +204,7 @@ export function layoutMonth(
         lane: cell.items.length,
         rotated: false,
         blockLen: len,
-        showTitle: d === s,
+        showTitle: d === s || !!input.labelEveryDay,
         joinPrev: d > s,
         joinNext: d < e,
       });

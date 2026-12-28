@@ -151,6 +151,14 @@ describe('layoutMonth', () => {
     expect(feb[2]?.total).toBe(0);
   });
 
+  it('repeats the title on every day of a block flagged labelEveryDay, months included', () => {
+    const trip = ev('trip', '2026-01-30', '2026-02-02', { labelEveryDay: true });
+    const titles = (month: number) =>
+      layoutMonth([trip], 2026, month).flatMap((d) => d.items.map((p) => p.showTitle));
+    expect(titles(0)).toEqual([true, true]);
+    expect(titles(1)).toEqual([true, true]);
+  });
+
   it('shows at most laneCount events per day and counts the rest as overflow', () => {
     const four = ['a', 'b', 'c', 'd'].map((k) => ev(k, '2026-03-10', '2026-03-10'));
     const one = layoutMonth(four, 2026, 2, 1);

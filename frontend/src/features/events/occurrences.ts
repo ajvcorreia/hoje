@@ -72,6 +72,7 @@ export function toLayoutInput(
     reminder: (o.event.reminders?.length ?? 0) > 0,
     colour,
     labelVertical: o.event.label_vertical,
+    labelEveryDay: o.event.label_every_day,
     dayOrder: o.event.day_order ?? 0,
   };
 }

@@ -461,3 +461,65 @@ async def test_label_vertical_create_patch_and_occurrences(alice, work):
     got = (await alice.get("/events", params={"from": "2026-03-01", "to": "2026-03-31"})).json()
     flags = {o["event"]["title"]: o["event"]["label_vertical"] for o in got["occurrences"]}
     assert flags == {"Renamed": False, "Trip": True}
+
+
+async def test_label_every_day_create_patch_and_occurrences(alice, work):
+    plain = await alice.make_event(title="Plain", start_date="2026-03-10", end_date="2026-03-12")
+    assert plain["label_every_day"] is False
+    trip = await alice.make_event(
+        title="Trip", start_date="2026-03-14", end_date="2026-03-17", label_every_day=True
+    )
+    assert trip["label_every_day"] is True and trip["label_vertical"] is False
+
+    resp = await alice.patch(f"/events/{plain['id']}", {"version": 1, "label_every_day": True})
+    assert resp.status_code == 200
+    assert resp.json()["event"]["label_every_day"] is True
+    # Omitting it keeps the value; false toggles it back off; null is refused.
+    resp = await alice.patch(f"/events/{plain['id']}", {"version": 2, "title": "Renamed"})
+    assert resp.json()["event"]["label_every_day"] is True
+    resp = await alice.patch(f"/events/{plain['id']}", {"version": 3, "label_every_day": False})
+    assert resp.json()["event"]["label_every_day"] is False
+    resp = await alice.patch(f"/events/{plain['id']}", {"version": 4, "label_every_day": None})
+    assert resp.status_code == 422
+
+    got = (await alice.get("/events", params={"from": "2026-03-01", "to": "2026-03-31"})).json()
+    flags = {o["event"]["title"]: o["event"]["label_every_day"] for o in got["occurrences"]}
+    assert flags == {"Renamed": False, "Trip": True}
+
+
+async def test_label_flags_cannot_both_be_true(alice, work):
+    both = {"label_vertical": True, "label_every_day": True}
+    resp = await alice.post(
+        "/events",
+        {"title": "Trip", "start_date": "2026-03-14", "end_date": "2026-03-17", **both},
+    )
+    assert resp.status_code == 422
+
+    event = await alice.make_event(title="Trip", start_date="2026-03-14", end_date="2026-03-17")
+    resp = await alice.patch(f"/events/{event['id']}", {"version": 1, **both})
+    assert resp.status_code == 422
+    stored = (await alice.get(f"/events/{event['id']}")).json()
+    assert stored["version"] == 1
+    assert stored["label_vertical"] is False and stored["label_every_day"] is False
+
+
+@pytest.mark.parametrize(
+    ("on", "other"),
+    [("label_vertical", "label_every_day"), ("label_every_day", "label_vertical")],
+)
+async def test_turning_one_label_flag_on_clears_the_other(alice, work, on, other):
+    event = await alice.make_event(
+        title="Trip", start_date="2026-03-14", end_date="2026-03-17", **{other: True}
+    )
+    # Turning a flag off says nothing about the other one.
+    resp = await alice.patch(f"/events/{event['id']}", {"version": 1, on: False})
+    assert resp.status_code == 200
+    assert resp.json()["event"][other] is True
+    # A client that only knows one of the flags can still switch to it.
+    resp = await alice.patch(f"/events/{event['id']}", {"version": 2, on: True})
+    assert resp.status_code == 200
+    assert resp.json()["event"][on] is True and resp.json()["event"][other] is False
+    # Sending both explicitly works too.
+    resp = await alice.patch(f"/events/{event['id']}", {"version": 3, on: False, other: True})
+    assert resp.status_code == 200
+    assert resp.json()["event"][on] is False and resp.json()["event"][other] is True

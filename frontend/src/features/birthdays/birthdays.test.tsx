@@ -269,6 +269,7 @@ describe('calendar: birthdays are ordinary events', () => {
       repeat_until: null,
       counts_as_leave: false,
       label_vertical: false,
+      label_every_day: false,
       day_order: 0,
       reminders: [],
       felizanniv: true,

@@ -668,6 +668,11 @@
             "title": "Id",
             "type": "string"
           },
+          "label_every_day": {
+            "default": false,
+            "title": "Label Every Day",
+            "type": "boolean"
+          },
           "label_vertical": {
             "default": false,
             "title": "Label Vertical",
@@ -893,6 +898,11 @@
             ],
             "title": "End Time"
           },
+          "label_every_day": {
+            "default": false,
+            "title": "Label Every Day",
+            "type": "boolean"
+          },
           "label_vertical": {
             "default": false,
             "title": "Label Vertical",
@@ -1056,6 +1066,17 @@
               }
             ],
             "title": "End Time"
+          },
+          "label_every_day": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label Every Day"
           },
           "label_vertical": {
             "anyOf": [
@@ -1500,6 +1521,11 @@
               }
             ],
             "title": "End Time"
+          },
+          "label_every_day": {
+            "default": false,
+            "title": "Label Every Day",
+            "type": "boolean"
           },
           "label_vertical": {
             "default": false,
@@ -3895,7 +3921,7 @@
   "info": {
     "description": "Self-hosted personal planner.",
     "title": "Hoje API",
-    "version": "1.3.64"
+    "version": "1.3.65"
   },
   "openapi": "3.1.0",
   "paths": {

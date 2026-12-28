@@ -91,6 +91,29 @@ async def test_events_label_vertical_column(db_session: AsyncSession) -> None:
 
 
 @pytest.mark.asyncio
+async def test_events_label_every_day_column(db_session: AsyncSession) -> None:
+    """0030 adds events.label_every_day, exclusive with label_vertical."""
+    row = (
+        await db_session.execute(
+            text(
+                "SELECT data_type, is_nullable, column_default FROM information_schema.columns "
+                "WHERE table_name = 'events' AND column_name = 'label_every_day'"
+            )
+        )
+    ).one()
+    assert row == ("boolean", "NO", "false")
+    definition = (
+        await db_session.execute(
+            text(
+                "SELECT pg_get_constraintdef(oid) FROM pg_constraint "
+                "WHERE conname = 'ck_events_label_exclusive'"
+            )
+        )
+    ).scalar_one()
+    assert "label_vertical" in definition and "label_every_day" in definition
+
+
+@pytest.mark.asyncio
 async def test_categories_colour_check_allows_twenty_colours(db_session: AsyncSession) -> None:
     """0008 widens ck_categories_colour to the 20 palette keys."""
     definition = (

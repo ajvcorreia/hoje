@@ -50,6 +50,7 @@ function makeEvent(id: string, title: string, start: string, end = start, extra 
     repeat_until: null,
     counts_as_leave: false,
     label_vertical: false,
+    label_every_day: false,
     day_order: 0,
     reminders: [],
     version: 1,
@@ -636,6 +637,19 @@ describe('per-event vertical labels', () => {
     expect(labels()).toHaveLength(0);
   });
 
+  it('prints the name on every day of an event flagged for it', async () => {
+    mockApi(
+      baseRoutes([
+        makeEvent('trip', 'Trip', '2026-03-10', '2026-03-12', { label_every_day: true }),
+      ]),
+    );
+    renderApp();
+    await waitFor(() => expect(within(cell('2026-03-10')).getByText('Trip')).toBeInTheDocument());
+    expect(within(cell('2026-03-11')).getByText('Trip')).toBeInTheDocument();
+    expect(within(cell('2026-03-12')).getByText('Trip')).toBeInTheDocument();
+    expect(labels()).toHaveLength(0);
+  });
+
   it('starts a new segment in the next month column', async () => {
     mockApi(baseRoutes([makeEvent('trip', 'Trip', '2026-03-29', '2026-04-03', vertical)]));
     renderApp();
@@ -806,7 +820,7 @@ describe('inviting by email from the editor', () => {
   });
 });
 
-describe('vertical label option in the editor', () => {
+describe('name display option in the editor', () => {
   it('is offered only for multi-day events and is sent on create', async () => {
     const api = mockApi({
       ...baseRoutes(),
@@ -824,20 +838,25 @@ describe('vertical label option in the editor', () => {
     const dialog = await screen.findByRole('dialog', { hidden: true, name: 'New event' });
     await userEvent.type(within(dialog).getByLabelText('Title'), 'Trip');
     await userEvent.click(within(dialog).getByRole('button', { name: 'More' }));
-    expect(within(dialog).queryByLabelText('Show name vertically')).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole('group', { name: 'Show name' })).not.toBeInTheDocument();
 
     fireEvent.change(within(dialog).getByLabelText('End date'), {
       target: { value: '2026-01-03' },
     });
-    const box = within(dialog).getByLabelText('Show name vertically');
-    expect(box).not.toBeChecked();
-    await userEvent.click(box);
+    const group = within(dialog).getByRole('group', { name: 'Show name' });
+    const choice = (name: string) => within(group).getByRole('radio', { name });
+    expect(choice('First day')).toBeChecked();
+    await userEvent.click(choice('Vertically'));
+    await userEvent.click(choice('Every day'));
+    expect(choice('Every day')).toBeChecked();
+    expect(choice('Vertically')).not.toBeChecked();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(api.callsTo('POST', '/api/v1/events')).toHaveLength(1));
     expect(api.callsTo('POST', '/api/v1/events')[0]?.body).toMatchObject({
       title: 'Trip',
       end_date: '2026-01-03',
-      label_vertical: true,
+      label_vertical: false,
+      label_every_day: true,
     });
   });
 
@@ -858,14 +877,14 @@ describe('vertical label option in the editor', () => {
     const editor = await screen.findByRole('dialog', { hidden: true, name: 'Edit event' });
     await within(editor).findByDisplayValue('Trip');
     await userEvent.click(within(editor).getByRole('button', { name: 'More' }));
-    const box = within(editor).getByLabelText('Show name vertically');
-    expect(box).toBeChecked();
-    await userEvent.click(box);
+    expect(within(editor).getByRole('radio', { name: 'Vertically' })).toBeChecked();
+    await userEvent.click(within(editor).getByRole('radio', { name: 'First day' }));
     await userEvent.click(within(editor).getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(api.callsTo('PATCH', '/api/v1/events/ev-3')).toHaveLength(1));
     expect(api.callsTo('PATCH', '/api/v1/events/ev-3')[0]?.body).toMatchObject({
       version: 1,
       label_vertical: false,
+      label_every_day: false,
     });
   });
 
@@ -881,7 +900,7 @@ describe('vertical label option in the editor', () => {
     const editor = await screen.findByRole('dialog', { hidden: true, name: 'Edit event' });
     await within(editor).findByDisplayValue('Dentist');
     await userEvent.click(within(editor).getByRole('button', { name: 'More' }));
-    expect(within(editor).queryByLabelText('Show name vertically')).not.toBeInTheDocument();
+    expect(within(editor).queryByRole('group', { name: 'Show name' })).not.toBeInTheDocument();
   });
 });
 

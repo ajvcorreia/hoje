@@ -59,6 +59,11 @@ def _check_span(
         raise ValueError("end_time must not be before start_time on a single-day event")
 
 
+def _check_labels(label_vertical: bool | None, label_every_day: bool | None) -> None:
+    if label_vertical and label_every_day:
+        raise ValueError("label_vertical and label_every_day cannot both be true")
+
+
 class Event(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -76,6 +81,7 @@ class Event(BaseModel):
     repeat_until: dt.date | None = None
     counts_as_leave: bool
     label_vertical: bool = False
+    label_every_day: bool = False  # not together with label_vertical
     reminders: list[ReminderOut] = []
     # Kept in sync with a FelizAnniv person (set by the sync, never by clients).
     felizanniv: bool = False
@@ -102,6 +108,7 @@ class EventCreate(BaseModel):
     repeat: Repeat = "none"
     repeat_until: BoundedDate | None = None
     label_vertical: bool = False
+    label_every_day: bool = False  # not together with label_vertical
     reminders: list[ReminderIn] = Field(default=[], max_length=MAX_REMINDERS)
 
     @field_validator("reminders")
@@ -123,6 +130,7 @@ class EventCreate(BaseModel):
             self.end_time,
             self.repeat_until,
         )
+        _check_labels(self.label_vertical, self.label_every_day)
         return self
 
 
@@ -142,6 +150,8 @@ class EventUpdate(BaseModel):
     repeat: Repeat | None = None
     repeat_until: BoundedDate | None = None
     label_vertical: bool | None = None
+    # Turning one label flag on clears the other unless both are sent.
+    label_every_day: bool | None = None
     reminders: list[ReminderIn] | None = Field(default=None, max_length=MAX_REMINDERS)
 
     @field_validator("reminders")
@@ -159,6 +169,7 @@ class EventUpdate(BaseModel):
             self.end_time,
             self.repeat_until,
         )
+        _check_labels(self.label_vertical, self.label_every_day)
         return self
 
 

@@ -175,6 +175,7 @@ describe('editor preview', () => {
             repeat_until: null,
             counts_as_leave: true,
             label_vertical: false,
+            label_every_day: false,
             reminders: [],
             version: 1,
             created_at: '2026-01-01T00:00:00Z',

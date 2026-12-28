@@ -109,6 +109,7 @@ def test_event_span_is_limited_to_366_days():
         ({"reminders": [{"offset_minutes": i} for i in range(6)]}, "events[0].reminders"),
         ({"reminders": [{"offset_minutes": 5}, {"offset_minutes": 5}]}, "events[0].reminders"),
         ({"title": "a\x00b"}, "events[0].title"),
+        ({"label_vertical": True, "label_every_day": True}, "events[0].label_every_day"),
     ],
 )
 def test_event_fields_use_the_same_bounds_as_the_api(changes, path):

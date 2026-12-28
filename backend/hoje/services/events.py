@@ -43,6 +43,8 @@ def validate_fields(
     start_time: dt.time | None,
     end_time: dt.time | None,
     repeat_until: dt.date | None,
+    label_vertical: bool,
+    label_every_day: bool,
 ) -> None:
     """The rules every stored event must satisfy (applied to the merged result on update)."""
     if end_date < start_date:
@@ -51,6 +53,8 @@ def validate_fields(
         raise _unprocessable(f"an event may span at most {MAX_EVENT_SPAN_DAYS} days")
     if repeat_until is not None and repeat_until < start_date:
         raise _unprocessable("repeat_until must be on or after start_date")
+    if label_vertical and label_every_day:
+        raise _unprocessable("label_vertical and label_every_day cannot both be true")
     if all_day:
         if start_time is not None or end_time is not None:
             raise _unprocessable("all-day events cannot have start_time or end_time")
@@ -186,6 +190,8 @@ async def create(db: AsyncSession, user: User, body: EventCreate) -> EventSchema
         start_time=body.start_time,
         end_time=body.end_time,
         repeat_until=body.repeat_until,
+        label_vertical=body.label_vertical,
+        label_every_day=body.label_every_day,
     )
     now = clock.now()
     event = Event(
@@ -202,6 +208,7 @@ async def create(db: AsyncSession, user: User, body: EventCreate) -> EventSchema
         repeat=body.repeat,
         repeat_until=body.repeat_until,
         label_vertical=body.label_vertical,
+        label_every_day=body.label_every_day,
         counts_as_leave=category.is_leave,
         version=1,
         created_at=now,
@@ -237,6 +244,7 @@ async def update(
         "timezone",
         "repeat",
         "label_vertical",
+        "label_every_day",
     ):
         if field in sent and getattr(body, field) is None:
             raise _unprocessable(f"{field} cannot be null")
@@ -264,6 +272,7 @@ async def update(
             "repeat",
             "repeat_until",
             "label_vertical",
+            "label_every_day",
         )
     }
     if values["all_day"] and "all_day" in sent:
@@ -272,6 +281,11 @@ async def update(
             values["start_time"] = None
         if "end_time" not in sent:
             values["end_time"] = None
+    # Turning one label flag on switches the other off unless the caller sends both.
+    if body.label_vertical and "label_every_day" not in sent:
+        values["label_every_day"] = False
+    if body.label_every_day and "label_vertical" not in sent:
+        values["label_vertical"] = False
     validate_fields(
         start_date=values["start_date"],
         end_date=values["end_date"],
@@ -279,6 +293,8 @@ async def update(
         start_time=values["start_time"],
         end_time=values["end_time"],
         repeat_until=values["repeat_until"],
+        label_vertical=values["label_vertical"],
+        label_every_day=values["label_every_day"],
     )
 
     now = clock.now()

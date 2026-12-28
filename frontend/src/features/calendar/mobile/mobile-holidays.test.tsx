@@ -54,6 +54,7 @@ interface TestEvent {
   repeat_until: null;
   counts_as_leave: boolean;
   label_vertical: boolean;
+  label_every_day: boolean;
   reminders: unknown[];
   version: number;
   created_at: string;
@@ -264,6 +265,7 @@ describe('mobile: holidays with events on the same day', () => {
       repeat_until: null,
       counts_as_leave: false,
       label_vertical: false,
+      label_every_day: false,
       reminders: [],
       version: 1,
       created_at: '2026-01-01T00:00:00Z',

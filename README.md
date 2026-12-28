@@ -7,7 +7,7 @@ A self-hosted personal planner replacing a spreadsheet, with a desktop month-col
 - **Desktop month grid**: 12 months side by side, weekday-aligned rows, weekends shaded, week numbers, today highlighted.
 - **Mobile calendar**: day and week-strip views with quick add (click-type-Enter).
 - **Multiple views**: Year overview and Agenda view for flexible planning.
-- **Multi-day events**: visual blocks spanning columns, per-event vertical names, same-day halves with "+N" indicator.
+- **Multi-day events**: visual blocks spanning columns, per-event names (on the first day, on every day or vertically), same-day halves with "+N" indicator.
 - **Categories with colours**: 20 named colours or any colour you pick (readable in every theme), filter chips, customizable icons.
 - **Vacation balance**: working-day counting, carry-over policy, leave impact preview on events.
 - **Holiday overlays**: Portugal and UAE holiday calendars (bundled data, user-selectable).

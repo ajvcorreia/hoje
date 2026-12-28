@@ -119,6 +119,20 @@ describe('monthTracks', () => {
   });
 });
 
+describe('monthTracks with the name on every day', () => {
+  it('gives every day of the block room for the name, next to other events', () => {
+    const t = monthTracks(
+      march([ev('trip', day(10), day(12), { labelEveryDay: true }), ev('lunch', day(11), day(11))]),
+      none,
+      measure,
+    );
+    expect(t.days[9]?.items).toEqual([box('trip')]);
+    expect(t.days[10]?.items).toEqual([box('trip'), box('lunch')]);
+    expect(t.days[11]?.items).toEqual([box('trip')]);
+    expect(t.width).toBe(box('trip') + box('lunch') + 4);
+  });
+});
+
 describe('monthTracks with rotated labels', () => {
   it('needs one narrow column for a label that has its days to itself, not its text width', () => {
     const t = monthTracks(march([vertical('conf', day(10), day(12))]), none, measure);

@@ -52,6 +52,7 @@ class Event(Base):
         CheckConstraint("end_date >= start_date", name="dates_order"),
         CheckConstraint("day_order between 0 and 32767", name="day_order"),
         CheckConstraint("repeat in ('none','weekly','biweekly','monthly','yearly')", name="repeat"),
+        CheckConstraint("not (label_vertical and label_every_day)", name="label_exclusive"),
         Index(
             "ix_events_user_id_start_date_end_date",
             "user_id",
@@ -92,6 +93,7 @@ class Event(Base):
     rrule: Mapped[str | None]  # reserved, unused in v1
     counts_as_leave: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
     label_vertical: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
+    label_every_day: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
     # Position among the events of a day (1..n once ordered by the user, 0 = never ordered).
     day_order: Mapped[int] = mapped_column(SmallInteger, default=0, server_default=text("0"))
     # The FelizAnniv person this event is kept in sync with, and what the two sides last agreed

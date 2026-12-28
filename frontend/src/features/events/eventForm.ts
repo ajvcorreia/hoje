@@ -7,6 +7,9 @@ export type ReminderUnit = 'minutes' | 'hours' | 'days';
 
 export const UNIT_MINUTES: Record<ReminderUnit, number> = { minutes: 1, hours: 60, days: 1440 };
 
+/** Where the Months view prints the name of a multi-day event. */
+export type NameDisplay = 'first' | 'every' | 'vertical';
+
 /** Editable state of the event form. Dates are ISO strings, times `HH:mm`. */
 export interface EventFormState {
   title: string;
@@ -25,8 +28,8 @@ export interface EventFormState {
   repeat: Repeat;
   repeatUntil: string;
   notes: string;
-  /** Draw the name rotated along the block (multi-day events only). */
-  labelVertical: boolean;
+  /** Used by multi-day events only. */
+  nameDisplay: NameDisplay;
 }
 
 export function blankForm(date: string, title = ''): EventFormState {
@@ -45,7 +48,7 @@ export function blankForm(date: string, title = ''): EventFormState {
     repeat: 'none',
     repeatUntil: '',
     notes: '',
-    labelVertical: false,
+    nameDisplay: 'first',
   };
 }
 
@@ -86,7 +89,7 @@ export function formFromEvent(event: HojeEvent): EventFormState {
     repeat: event.repeat,
     repeatUntil: event.repeat_until ?? '',
     notes: event.notes ?? '',
-    labelVertical: event.label_vertical,
+    nameDisplay: event.label_vertical ? 'vertical' : event.label_every_day ? 'every' : 'first',
   };
 }
 
@@ -137,7 +140,8 @@ function common(form: EventFormState) {
     repeat: form.repeat,
     repeat_until: form.repeat === 'none' ? null : form.repeatUntil || null,
     notes: form.notes.trim() ? form.notes : null,
-    label_vertical: form.labelVertical,
+    label_vertical: form.nameDisplay === 'vertical',
+    label_every_day: form.nameDisplay === 'every',
   };
 }
 

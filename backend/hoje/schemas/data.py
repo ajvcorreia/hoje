@@ -112,6 +112,7 @@ class ExportEvent(BaseModel):
     repeat: Repeat = "none"
     repeat_until: BoundedDate | None = None
     label_vertical: bool = False
+    label_every_day: bool = False  # not together with label_vertical
     day_order: int = Field(default=0, ge=0, le=32767)
     reminders: list[ExportReminder] = Field(default=[], max_length=MAX_REMINDERS)
 
@@ -164,6 +165,13 @@ class ExportEvent(BaseModel):
         start = info.data.get("start_date")
         if value is not None and start is not None and value < start:
             raise ValueError("repeat_until must be on or after start_date")
+        return value
+
+    @field_validator("label_every_day")
+    @classmethod
+    def _label_every_day(cls, value: bool, info: ValidationInfo) -> bool:
+        if value and info.data.get("label_vertical"):
+            raise ValueError("label_vertical and label_every_day cannot both be true")
         return value
 
     @field_validator("reminders")

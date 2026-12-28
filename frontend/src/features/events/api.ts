@@ -150,9 +150,10 @@ function rememberCategory(qc: QueryClient, categoryId: string) {
 
 let tempCounter = 0;
 
+type Defaulted = 'all_day' | 'reminders' | 'repeat' | 'label_vertical' | 'label_every_day';
+
 /** Body of a new event: the server defaults (all-day, no repeat, no reminders) may be omitted. */
-export type NewEvent = Omit<EventCreate, 'all_day' | 'reminders' | 'repeat' | 'label_vertical'> &
-  Partial<Pick<EventCreate, 'all_day' | 'reminders' | 'repeat' | 'label_vertical'>>;
+export type NewEvent = Omit<EventCreate, Defaulted> & Partial<Pick<EventCreate, Defaulted>>;
 
 /**
  * `POST /events`. Optimistically inserts the new (non-repeating) event into every cached
@@ -185,6 +186,7 @@ export function useCreateEvent() {
         repeat_until: body.repeat_until ?? null,
         counts_as_leave: false,
         label_vertical: body.label_vertical ?? false,
+        label_every_day: body.label_every_day ?? false,
         day_order: 0,
         reminders: body.reminders ?? [],
         felizanniv: false,

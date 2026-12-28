@@ -4,6 +4,12 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.65] — 2026-12-28
+
+### Added
+
+- Show the name of a multi-day event on every day in the Months view. The event editor's More section now has one "Show name" choice for events longer than a day: First day (as before), Every day or Vertically. It replaces the "Show name vertically" checkbox; existing events keep their setting. When the event shares a day with another one, both names show in full and the month column widens if needed. Stored per event (`events.label_every_day`, migration 0030), refused together with `label_vertical`, and included in export/import.
+
 ## [1.3.64] — 2026-12-25
 
 ### Security

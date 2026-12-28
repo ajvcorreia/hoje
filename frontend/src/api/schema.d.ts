@@ -1157,6 +1157,11 @@ export interface components {
              */
             id: string;
             /**
+             * Label Every Day
+             * @default false
+             */
+            label_every_day: boolean;
+            /**
              * Label Vertical
              * @default false
              */
@@ -1240,6 +1245,11 @@ export interface components {
             /** End Time */
             end_time?: string | null;
             /**
+             * Label Every Day
+             * @default false
+             */
+            label_every_day: boolean;
+            /**
              * Label Vertical
              * @default false
              */
@@ -1292,6 +1302,8 @@ export interface components {
             end_date?: string | null;
             /** End Time */
             end_time?: string | null;
+            /** Label Every Day */
+            label_every_day?: boolean | null;
             /** Label Vertical */
             label_vertical?: boolean | null;
             /** Notes */
@@ -1436,6 +1448,11 @@ export interface components {
             end_date?: string | null;
             /** End Time */
             end_time?: string | null;
+            /**
+             * Label Every Day
+             * @default false
+             */
+            label_every_day: boolean;
             /**
              * Label Vertical
              * @default false
